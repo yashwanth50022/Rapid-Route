@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RapidRoute — Bengaluru Emergency Navigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --red:#E53E2F;--red-light:#FDECEA;--red-mid:#F47A6E;
+  --orange:#F5820D;--orange-light:#FEF3E2;
+  --blue:#1A6FD4;--blue-light:#EBF3FF;--blue-mid:#5A9FE8;
+  --teal:#0D9488;--teal-light:#ECFDF5;
+  --amber:#D97706;
+  --bg:#F8F9FB;--surface:#FFFFFF;
+  --text:#0F172A;--text2:#475569;--text3:#94A3B8;
+  --border:#E2E8F0;--border2:#CBD5E1;
+  --grad-hero:linear-gradient(135deg,#FFF5F0 0%,#FFF9F0 35%,#F0F7FF 70%,#F0FFFE 100%);
+  --grad-card:linear-gradient(145deg,#ffffff 0%,#F8FAFF 100%);
+  --grad-red:linear-gradient(135deg,#E53E2F,#F5820D);
+  --grad-blue:linear-gradient(135deg,#1A6FD4,#0D9488);
+  --grad-orange:linear-gradient(135deg,#F5820D,#EAB308);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 16px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.05);
+  --shadow-lg:0 10px 40px rgba(0,0,0,.10),0 4px 12px rgba(0,0,0,.06);
+  --r:12px;--r-sm:8px;--r-lg:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:1000;
+  background:rgba(255,255,255,0.85);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;
+  display:flex;align-items:center;justify-content:space-between;height:60px;
+}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.logo-icon{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--grad-red);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:#fff;font-family:'Syne',sans-serif;font-weight:800;
+  box-shadow:0 2px 8px rgba(229,62,47,.35);
+}
+.logo-text{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;color:var(--text)}
+.logo-text span{color:var(--red)}
+.nav-tags{display:flex;gap:8px}
+.nav-tag{
+  font-size:11px;font-weight:500;padding:4px 10px;border-radius:20px;
+  background:var(--red-light);color:var(--red);border:1px solid rgba(229,62,47,.2);
+}
+.nav-tag.blue{background:var(--blue-light);color:var(--blue);border-color:rgba(26,111,212,.2)}
+.nav-right{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 2px rgba(34,197,94,.25)}
+
+/* ── HERO ── */
+.hero{
+  background:var(--grad-hero);
+  padding:3.5rem 2rem 2.5rem;
+  text-align:center;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23E53E2F' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(229,62,47,.1);border:1px solid rgba(229,62,47,.25);
+  color:var(--red);font-size:12px;font-weight:500;
+  padding:5px 14px;border-radius:20px;margin-bottom:1.25rem;
+}
+.hero h1{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(2rem,4.5vw,3.2rem);
+  line-height:1.12;color:var(--text);
+  margin-bottom:0.75rem;
+}
+.hero h1 .accent{
+  background:var(--grad-red);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero p{font-size:15px;color:var(--text2);max-width:520px;margin:0 auto 2rem;line-height:1.65}
+.stat-row{display:flex;justify-content:center;gap:2rem;flex-wrap:wrap}
+.stat{text-align:center}
+.stat-num{font-family:'Syne',sans-serif;font-weight:700;font-size:1.5rem;color:var(--text)}
+.stat-num span{font-size:0.85rem;color:var(--text2);font-family:'DM Sans',sans-serif;font-weight:400}
+.stat-label{font-size:11px;color:var(--text3);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+
+/* ── MAIN LAYOUT ── */
+.main{display:grid;grid-template-columns:380px 1fr;gap:0;min-height:calc(100vh - 60px - 220px)}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  padding:1.5rem;
+  display:flex;flex-direction:column;gap:1.25rem;
+  overflow-y:auto;max-height:700px;
+}
+.sidebar-section{background:var(--grad-card);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;box-shadow:var(--shadow-sm)}
+.section-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.85rem;display:flex;align-items:center;gap:6px}
+.section-label::before{content:'';display:block;width:3px;height:13px;border-radius:2px;background:var(--grad-red)}
+
+/* search inputs */
+.input-group{position:relative;margin-bottom:.75rem}
+.input-group:last-of-type{margin-bottom:0}
+.input-icon{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.input-icon.src{background:var(--grad-blue)}
+.input-icon.dst{background:var(--grad-red)}
+.route-input{
+  width:100%;padding:11px 12px 11px 40px;
+  font-size:13px;font-family:'DM Sans',sans-serif;
+  border:1.5px solid var(--border);border-radius:var(--r-sm);
+  background:#fff;color:var(--text);outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+.route-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,111,212,.12)}
+.route-input::placeholder{color:var(--text3)}
+.suggestions{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;
+  background:#fff;border:1px solid var(--border2);border-radius:var(--r-sm);
+  box-shadow:var(--shadow-md);display:none;max-height:200px;overflow-y:auto;
+}
+.suggestions.show{display:block}
+.suggestion-item{
+  padding:9px 12px 9px 40px;font-size:13px;cursor:pointer;
+  transition:background .15s;color:var(--text);
+}
+.suggestion-item:hover{background:var(--blue-light)}
+.suggestion-item .node-id{
+  font-size:10px;color:var(--text3);margin-left:4px;
+}
+
+/* connector line between inputs */
+.input-connector{
+  width:1.5px;height:14px;background:var(--border2);margin:3px 0 3px 21px;
+}
+
+/* vehicle type */
+.vehicle-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.vehicle-btn{
+  padding:10px 6px;border:1.5px solid var(--border);border-radius:var(--r-sm);
+  background:#fff;cursor:pointer;text-align:center;transition:all .2s;
+}
+.vehicle-btn:hover{border-color:var(--red);background:var(--red-light)}
+.vehicle-btn.active{border-color:var(--red);background:var(--red-light);box-shadow:0 0 0 3px rgba(229,62,47,.1)}
+.vehicle-btn .vicon{font-size:20px;margin-bottom:4px}
+.vehicle-btn .vlabel{font-size:11px;font-weight:500;color:var(--text2)}
+.vehicle-btn.active .vlabel{color:var(--red)}
+
+/* run button */
+.run-btn{
+  width:100%;padding:13px;
+  background:var(--grad-red);color:#fff;
+  border:none;border-radius:var(--r-sm);
+  font-family:'Syne',sans-serif;font-weight:600;font-size:14px;
+  cursor:pointer;letter-spacing:.02em;
+  box-shadow:0 4px 14px rgba(229,62,47,.35);
+  transition:opacity .2s,transform .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.run-btn:hover{opacity:.9;transform:translateY(-1px)}
+.run-btn:active{transform:translateY(0)}
+.run-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+/* result card */
+.result-card{
+  background:linear-gradient(135deg,#F0F7FF 0%,#F0FFFE 100%);
+  border:1.5px solid rgba(26,111,212,.2);border-radius:var(--r);
+  padding:1.1rem;display:none;
+}
+.result-card.show{display:block}
+.result-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.result-time{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;background:var(--grad-red);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.result-time-label{font-size:11px;color:var(--text3);margin-top:-4px}
+.result-badge{
+  font-size:11px;padding:4px 10px;border-radius:20px;font-weight:600;
+  background:rgba(13,148,136,.12);color:var(--teal);border:1px solid rgba(13,148,136,.25);
+}
+.path-nodes{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:8px}
+.path-node{
+  font-size:11px;padding:3px 9px;border-radius:20px;font-weight:500;
+  background:#fff;border:1px solid var(--border);color:var(--text);
+}
+.path-node.src{background:var(--blue-light);border-color:rgba(26,111,212,.3);color:var(--blue)}
+.path-node.dst{background:var(--red-light);border-color:rgba(229,62,47,.3);color:var(--red)}
+.path-arrow{font-size:11px;color:var(--text3)}
+.result-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.meta-chip{
+  background:#fff;border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:7px 10px;
+}
+.meta-chip .val{font-size:14px;font-weight:600;font-family:'Syne',sans-serif;color:var(--text)}
+.meta-chip .lbl{font-size:10px;color:var(--text3);margin-top:1px}
+
+/* execution log */
+.log-table{width:100%;border-collapse:collapse;font-size:12px}
+.log-table th{
+  text-align:left;padding:6px 8px;
+  background:linear-gradient(135deg,rgba(26,111,212,.07),rgba(13,148,136,.07));
+  color:var(--text2);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.05em;
+  border-bottom:1px solid var(--border);
+}
+.log-table td{padding:6px 8px;border-bottom:1px solid rgba(226,232,240,.7);color:var(--text2)}
+.log-table tr:last-child td{border-bottom:none}
+.log-table tr.on-path td{background:rgba(26,111,212,.05);color:var(--blue);font-weight:500}
+.log-table tr.on-path td:first-child{border-left:2px solid var(--blue)}
+.dist-badge{
+  font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;
+  background:rgba(245,130,13,.12);color:var(--orange);
+}
+
+/* no-result */
+.no-result{text-align:center;padding:1rem;color:var(--text3);font-size:13px}
+
+/* ── MAP ── */
+.map-panel{position:relative}
+#map{width:100%;height:700px}
+.map-overlay{
+  position:absolute;top:14px;left:14px;z-index:500;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+  border:1px solid var(--border);border-radius:var(--r);
+  padding:10px 14px;box-shadow:var(--shadow-md);
+  font-size:12px;color:var(--text2);
+  display:flex;flex-direction:column;gap:5px;
+}
+.map-overlay-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text)}
+.legend-row{display:flex;align-items:center;gap:7px}
+.leg-line{height:3px;width:22px;border-radius:2px}
+.leg-dot-sm{width:10px;height:10px;border-radius:50%}
+
+/* ── BOTTOM STRIP ── */
+.bottom-strip{
+  background:linear-gradient(135deg,#0F172A 0%,#1E293B 100%);
+  padding:1.5rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;
+}
+.bs-left{color:rgba(255,255,255,.5);font-size:12px}
+.bs-left strong{color:#fff;font-family:'Syne',sans-serif}
+.bs-chips{display:flex;gap:8px;flex-wrap:wrap}
+.bs-chip{
+  font-size:11px;padding:4px 12px;border-radius:20px;font-weight:500;
+  background:rgba(255,255,255,.08);color:rgba(255,255,255,.65);
+  border:1px solid rgba(255,255,255,.12);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .4s ease forwards}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.pulsing{animation:pulse 1.5s infinite}
+
+/* ── RESPONSIVE ── */
+@media(max-width:860px){
+  .main{grid-template-columns:1fr}
+  #map{height:400px}
+  .sidebar{max-height:none}
+  nav .nav-tags{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">R+</div>
+    <div class="logo-text">Rapid<span>Route</span></div>
+  </div>
+  <div class="nav-tags">
+    <span class="nav-tag">🚑 Emergency Dispatch</span>
+    <span class="nav-tag blue">Dijkstra's Algorithm</span>
+  </div>
+  <div class="nav-right">
+    <div class="status-dot"></div>
+    System Active &nbsp;·&nbsp; Bengaluru, KA
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">⚡ MVJ22CS41 · Analysis and Design of Algorithms</div>
+  <h1>Bengaluru <span class="accent">Emergency</span><br/>Navigation System</h1>
+  <p>Real-time shortest path routing for ambulances, fire brigades, and police units across Bengaluru's road network — powered by Dijkstra's Algorithm.</p>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-num">12 <span>nodes</span></div><div class="stat-label">Landmarks</div></div>
+    <div class="stat"><div class="stat-num">25 <span>edges</span></div><div class="stat-label">Road Segments</div></div>
+    <div class="stat"><div class="stat-num">O(V+E) <span>log V</span></div><div class="stat-label">Time Complexity</div></div>
+    <div class="stat"><div class="stat-num">O(V+E)</div><div class="stat-label">Space Complexity</div></div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- Vehicle type -->
+    <div class="sidebar-section">
+      <div class="section-label">Emergency Unit</div>
+      <div class="vehicle-grid">
+        <button class="vehicle-btn active" onclick="setVehicle(this,'Ambulance','🚑')">
+          <div class="vicon">🚑</div><div class="vlabel">Ambulance</div>
+        </button>
+        <button class="vehicle-btn" onclick="setVehicle(this,'Fire Brigade','🚒')">
+          <div class="vicon">🚒</div><div class="vlabel">Fire Brigade</div>
+        </button>
+        <button class="vehicle-btn" onclick="setVehicle(this,'Police','🚓')">
+          <div class="vicon">🚓</div><div class="vlabel">Police</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Route inputs -->
+    <div class="sidebar-section">
+      <div class="section-label">Route Planner</div>
+      <div class="input-group" style="position:relative">
+        <div class="input-icon src">A</div>
+        <input class="route-input" id="srcInput" type="text" placeholder="Dispatch station / source…" autocomplete="off" oninput="showSuggestions('srcInput','srcSug','src')" onfocus="showSuggestions('srcInput','srcSug','src')" onblur="hideSug('srcSug')"/>
+        <div class="suggestions" id="srcSug"></div>
+      </div>
+      <div class="input-connector"></div>
+      <div class="input-group" style="position:relative">
+        <div class="input-icon dst">B</div>
+        <input class="route-input" id="dstInput" type="text" placeholder="Emergency location / destination…" autocomplete="off" oninput="showSuggestions('dstInput','dstSug','dst')" onfocus="showSuggestions('dstInput','dstSug','dst')" onblur="hideSug('dstSug')"/>
+        <div class="suggestions" id="dstSug"></div>
+      </div>
+      <div style="margin-top:1rem">
+        <button class="run-btn" id="runBtn" onclick="findRoute()">
+          <span>⚡</span> Find Shortest Route
+        </button>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card" id="resultCard">
+      <div class="result-header">
+        <div>
+          <div class="result-time" id="resTime">--</div>
+          <div class="result-time-label">minimum travel time</div>
+        </div>
+        <div class="result-badge" id="resUnit">Ambulance</div>
+      </div>
+      <div class="path-nodes" id="pathNodes"></div>
+      <div class="result-meta">
+        <div class="meta-chip">
+          <div class="val" id="resHops">--</div>
+          <div class="lbl">Road segments</div>
+        </div>
+        <div class="meta-chip">
+          <div class="val" id="resAlgo">Dijkstra</div>
+          <div class="lbl">Algorithm used</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Execution log -->
+    <div class="sidebar-section" id="logSection" style="display:none">
+      <div class="section-label">Dijkstra Execution Log</div>
+      <table class="log-table">
+        <thead><tr><th>#</th><th>Node Finalized</th><th>dist (min)</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+
+    <!-- All distances -->
+    <div class="sidebar-section" id="allDistSection" style="display:none">
+      <div class="section-label">All Shortest Distances</div>
+      <table class="log-table">
+        <thead><tr><th>Destination</th><th>Time (min)</th></tr></thead>
+        <tbody id="allDistBody"></tbody>
+      </table>
+    </div>
+
+  </aside>
+
+  <!-- MAP -->
+  <div class="map-panel">
+    <div id="map"></div>
+    <div class="map-overlay">
+      <div class="map-overlay-title">Map Legend</div>
+      <div class="legend-row"><div class="leg-dot-sm" style="background:#1A6FD4"></div> Source node</div>
+      <div class="legend-row"><div class="leg-dot-sm" style="background:#E53E2F"></div> Destination node</div>
+      <div class="legend-row"><div class="leg-dot-sm" style="background:#0D9488"></div> Path node</div>
+      <div class="legend-row"><div class="leg-line" style="background:linear-gradient(90deg,#E53E2F,#F5820D)"></div> Shortest path</div>
+      <div class="legend-row"><div class="leg-line" style="background:#CBD5E1"></div> Other roads</div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM STRIP -->
+<div class="bottom-strip">
+  <div class="bs-left"><strong>RapidRoute</strong> · Bengaluru Emergency Navigation · MVJ22CS41 · 1MJ24CS209 Yashwant Sai. T · Prof. Navya K S</div>
+  <div class="bs-chips">
+    <span class="bs-chip">Greedy Paradigm</span>
+    <span class="bs-chip">Min-Heap Priority Queue</span>
+    <span class="bs-chip">Adjacency List</span>
+    <span class="bs-chip">O((V+E) log V)</span>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   DATA  —  12 Bengaluru landmarks + 25 roads
+   (identical to the C implementation)
+════════════════════════════════════════════════ */
+const NODES = [
+  {id:0, name:"Koramangala",    lat:12.9352, lng:77.6245},
+  {id:1, name:"Indiranagar",    lat:12.9784, lng:77.6408},
+  {id:2, name:"MG Road",        lat:12.9757, lng:77.6011},
+  {id:3, name:"Domlur",         lat:12.9609, lng:77.6387},
+  {id:4, name:"HSR Layout",     lat:12.9116, lng:77.6473},
+  {id:5, name:"Whitefield",     lat:12.9698, lng:77.7499},
+  {id:6, name:"Electronic City",lat:12.8399, lng:77.6770},
+  {id:7, name:"Jayanagar",      lat:12.9308, lng:77.5839},
+  {id:8, name:"Marathahalli",   lat:12.9591, lng:77.6971},
+  {id:9, name:"Hebbal",         lat:13.0350, lng:77.5970},
+  {id:10,name:"Yeshwantpur",    lat:13.0238, lng:77.5510},
+  {id:11,name:"JP Nagar",       lat:12.9063, lng:77.5857},
+];
+
+const EDGES = [
+  [0,3,7],[0,4,5],[0,7,8],[0,8,13],
+  [3,1,6],[3,8,9],[3,2,8],
+  [4,3,3],[4,6,12],[4,11,10],
+  [1,2,4],[1,9,13],
+  [2,9,11],[2,8,7],[2,10,15],
+  [8,5,8],[8,1,4],
+  [5,9,10],[5,2,6],
+  [9,10,9],
+  [10,11,7],
+  [11,7,6],
+  [7,0,9],[7,6,14],
+  [6,11,5],
+];
+
+const N = NODES.length;
+
+/* ════════════════════════════════════════════════
+   DIJKSTRA  —  direct JS port of the C code
+   dist[], parent[], visited[], min-heap
+════════════════════════════════════════════════ */
+function buildAdj(){
+  const adj = Array.from({length:N}, ()=>[]);
+  EDGES.forEach(([u,v,w])=>adj[u].push({v,w}));
+  return adj;
+}
+
+function dijkstra(src){
+  const adj     = buildAdj();
+  const dist    = new Array(N).fill(Infinity);   // dist[]
+  const parent  = new Array(N).fill(-1);          // parent[]
+  const visited = new Array(N).fill(false);        // visited[]
+  const log     = [];                              // execution log
+
+  dist[src] = 0;
+
+  /* min-heap as sorted array (mirrors C HeapNode / heap_push / heap_pop) */
+  const pq = [[0, src]];
+
+  while(pq.length){
+    pq.sort((a,b)=>a[0]-b[0]);           // EXTRACT-MIN
+    const [d, u] = pq.shift();
+
+    if(visited[u]) continue;              // already finalized → skip
+    visited[u] = true;
+    log.push({node:u, dist:d});           // execution log entry
+
+    /* edge relaxation */
+    for(const {v,w} of adj[u]){
+      if(!visited[v] && dist[u]+w < dist[v]){
+        dist[v]   = dist[u]+w;
+        parent[v] = u;
+        pq.push([dist[v], v]);            // INSERT(PQ,(dist[v],v))
+      }
+    }
+  }
+  return {dist, parent, log};
+}
+
+/* path reconstruction — mirrors C reconstruct_path() */
+function getPath(parent, dst){
+  const path=[];
+  let cur=dst;
+  while(cur!==-1){ path.unshift(cur); cur=parent[cur]; }
+  return path;
+}
+
+/* ════════════════════════════════════════════════
+   LEAFLET MAP
+════════════════════════════════════════════════ */
+const map = L.map('map',{zoomControl:true}).setView([12.9716,77.6412],12);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+  attribution:'&copy; <a href="https://carto.com/">CARTO</a>',
+  maxZoom:19
+}).addTo(map);
+
+/* Draw all road edges (faint grey) */
+const edgeLines = [];
+EDGES.forEach(([u,v,w])=>{
+  const a=NODES[u], b=NODES[v];
+  const mid={lat:(a.lat+b.lat)/2, lng:(a.lng+b.lng)/2};
+  const line = L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{
+    color:'#CBD5E1',weight:2,opacity:0.7
+  }).addTo(map);
+  const lbl = L.marker([mid.lat,mid.lng],{
+    icon:L.divIcon({
+      className:'',
+      html:`<div style="font-size:10px;background:rgba(255,255,255,.85);border:1px solid #E2E8F0;border-radius:4px;padding:1px 5px;color:#64748B;white-space:nowrap">${w}m</div>`,
+      iconAnchor:[15,8]
+    })
+  }).addTo(map);
+  edgeLines.push({line,lbl,u,v});
+});
+
+/* Node markers */
+const nodeMarkers = NODES.map(node=>{
+  const m = L.circleMarker([node.lat,node.lng],{
+    radius:9, color:'#fff', weight:2,
+    fillColor:'#94A3B8', fillOpacity:1
+  }).addTo(map);
+  m.bindTooltip(`<strong>${node.name}</strong><br/><span style="font-size:11px;color:#64748B">Node ${node.id}</span>`,{
+    permanent:false, direction:'top', offset:[0,-10]
+  });
+  return m;
+});
+
+let pathLines = [];
+let srcMarker=null, dstMarker=null;
+
+function clearRoute(){
+  pathLines.forEach(l=>map.removeLayer(l));
+  pathLines=[];
+  nodeMarkers.forEach(m=>m.setStyle({fillColor:'#94A3B8',radius:9}));
+  edgeLines.forEach(({line})=>line.setStyle({color:'#CBD5E1',weight:2,opacity:0.7}));
+}
+
+function drawRoute(path, srcId, dstId){
+  clearRoute();
+  const pathSet=new Set();
+  for(let i=0;i<path.length-1;i++){
+    pathSet.add(path[i]+'-'+path[i+1]);
+  }
+
+  /* highlight path edges */
+  edgeLines.forEach(({line,u,v})=>{
+    if(pathSet.has(u+'-'+v) || pathSet.has(v+'-'+u)){
+      line.setStyle({color:'#E53E2F',weight:5,opacity:1});
+      line.bringToFront();
+    }
+  });
+
+  /* draw animated dashed path overlay */
+  const coords = path.map(id=>[NODES[id].lat, NODES[id].lng]);
+  const glow = L.polyline(coords,{color:'rgba(245,130,13,0.25)',weight:12,opacity:1}).addTo(map);
+  const main = L.polyline(coords,{
+    color:'#E53E2F',weight:4,opacity:1,
+    dashArray:'10,6', dashOffset:'0'
+  }).addTo(map);
+  pathLines=[glow,main];
+
+  /* style nodes */
+  path.forEach((id,i)=>{
+    let color='#0D9488', r=10;
+    if(i===0){color='#1A6FD4';r=13;}
+    else if(i===path.length-1){color='#E53E2F';r=13;}
+    nodeMarkers[id].setStyle({fillColor:color,radius:r});
+    nodeMarkers[id].bringToFront();
+  });
+
+  /* fit map */
+  map.fitBounds(L.latLngBounds(coords).pad(0.18));
+}
+
+/* ════════════════════════════════════════════════
+   UI LOGIC
+════════════════════════════════════════════════ */
+let selectedSrc = -1, selectedDst = -1;
+let vehicleLabel = 'Ambulance', vehicleIcon='🚑';
+
+function setVehicle(btn, label, icon){
+  document.querySelectorAll('.vehicle-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  vehicleLabel=label; vehicleIcon=icon;
+}
+
+function showSuggestions(inputId, sugId, type){
+  const val = document.getElementById(inputId).value.toLowerCase().trim();
+  const sug = document.getElementById(sugId);
+  const list = val === '' ? NODES : NODES.filter(n=>n.name.toLowerCase().includes(val));
+  if(list.length === 0){
+    sug.innerHTML = '<div class="suggestion-item" style="color:#94A3B8;pointer-events:none">No matching locations</div>';
+  } else {
+    sug.innerHTML = list.map(n=>`
+      <div class="suggestion-item" onmousedown="selectNode('${inputId}','${sugId}',${n.id},'${type}')">
+        ${n.name} <span class="node-id">#${n.id}</span>
+      </div>`).join('');
+  }
+  sug.classList.add('show');
+}
+
+function selectNode(inputId, sugId, id, type){
+  document.getElementById(inputId).value = NODES[id].name;
+  document.getElementById(sugId).classList.remove('show');
+  /* reset old marker if re-selecting */
+  if(type==='src' && selectedSrc>=0 && selectedSrc!==id)
+    nodeMarkers[selectedSrc].setStyle({fillColor:'#94A3B8',radius:9});
+  if(type==='dst' && selectedDst>=0 && selectedDst!==id)
+    nodeMarkers[selectedDst].setStyle({fillColor:'#94A3B8',radius:9});
+  if(type==='src') selectedSrc=id;
+  else selectedDst=id;
+  /* pulse marker */
+  nodeMarkers[id].setStyle({fillColor: type==='src'?'#1A6FD4':'#E53E2F', radius:13});
+  map.setView([NODES[id].lat, NODES[id].lng], 14, {animate:true});
+}
+
+function hideSug(id){
+  setTimeout(()=>document.getElementById(id).classList.remove('show'),150);
+}
+
+function findRoute(){
+  if(selectedSrc<0||selectedDst<0){
+    alert('Please select both a source and a destination from the suggestions.'); return;
+  }
+  if(selectedSrc===selectedDst){
+    alert('Source and destination cannot be the same.'); return;
+  }
+
+  const btn=document.getElementById('runBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="pulsing">⏳</span> Computing…';
+
+  setTimeout(()=>{
+    const {dist,parent,log} = dijkstra(selectedSrc);
+    const path = getPath(parent, selectedDst);
+
+    btn.disabled=false;
+    btn.innerHTML='<span>⚡</span> Find Shortest Route';
+
+    const card=document.getElementById('resultCard');
+    card.className='result-card show fade-up';
+
+    if(dist[selectedDst]===Infinity){
+      document.getElementById('resTime').textContent='N/A';
+      document.getElementById('pathNodes').innerHTML='<span style="color:#94A3B8;font-size:12px">No path found between these nodes.</span>';
+      document.getElementById('resHops').textContent='--';
+      document.getElementById('resUnit').textContent=vehicleIcon+' '+vehicleLabel;
+      document.getElementById('logSection').style.display='none';
+      document.getElementById('allDistSection').style.display='none';
+      clearRoute();
+      return;
+    }
+
+    /* result header */
+    document.getElementById('resTime').textContent=dist[selectedDst]+' min';
+    document.getElementById('resUnit').textContent=vehicleIcon+' '+vehicleLabel;
+    document.getElementById('resHops').textContent=path.length-1;
+
+    /* path pills */
+    const pn=document.getElementById('pathNodes');
+    pn.innerHTML=path.map((id,i)=>{
+      const cls=i===0?'path-node src':i===path.length-1?'path-node dst':'path-node';
+      return `<span class="${cls}">${NODES[id].name}</span>${i<path.length-1?'<span class="path-arrow">→</span>':''}`;
+    }).join('');
+
+    /* execution log */
+    const pathSet=new Set(path);
+    const logBody=document.getElementById('logBody');
+    logBody.innerHTML=log.map((e,i)=>`
+      <tr class="${pathSet.has(e.node)?'on-path':''}">
+        <td>${i+1}</td>
+        <td>${NODES[e.node].name}</td>
+        <td><span class="dist-badge">${e.dist}</span></td>
+      </tr>`).join('');
+    document.getElementById('logSection').style.display='block';
+
+    /* all distances */
+    const allBody=document.getElementById('allDistBody');
+    allBody.innerHTML=NODES.filter((_,i)=>i!==selectedSrc).map(node=>`
+      <tr class="${node.id===selectedDst?'on-path':''}">
+        <td>${node.name}</td>
+        <td>${dist[node.id]===Infinity?'∞':dist[node.id]+' min'}</td>
+      </tr>`).join('');
+    document.getElementById('allDistSection').style.display='block';
+
+    /* map */
+    drawRoute(path, selectedSrc, selectedDst);
+
+  }, 400);
+}
+
+/* init: draw all node markers with names */
+NODES.forEach(node=>{
+  L.marker([node.lat,node.lng],{
+    icon:L.divIcon({
+      className:'',
+      html:`<div style="font-size:10px;font-weight:600;background:rgba(255,255,255,.9);border:1px solid #CBD5E1;border-radius:4px;padding:2px 6px;color:#0F172A;white-space:nowrap;margin-top:14px">${node.name}</div>`,
+      iconAnchor:[-2,0]
+    })
+  }).addTo(map);
+});
+</script>
+</body>
+</html>
